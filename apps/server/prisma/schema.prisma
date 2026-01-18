@@ -1,0 +1,164 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Пользователи CRM (с заложенной системой ролей)
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  passwordHash  String   @map("password_hash")
+  role          UserRole @default(VIEWER)
+  name          String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  VIEWER
+}
+
+// Клиенты
+model Customer {
+  id           String    @id @default(cuid())
+  name         String
+  phone        String?
+  email        String?
+  telegramId   String?   @unique @map("telegram_id")
+  whatsappId   String?   @unique @map("whatsapp_id")
+  instagramId  String?   @unique @map("instagram_id")
+  notes        String?
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  orders       Order[]
+  messages     Message[]
+
+  @@map("customers")
+}
+
+// Продукты/торты
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  basePrice   Decimal  @map("base_price") @db.Decimal(10, 2)
+  images      String[] // массив URL изображений
+  variants    Json?    // варианты: размеры, начинки, украшения
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  orders      Order[]
+
+  @@map("products")
+}
+
+// Заказы
+model Order {
+  id           String      @id @default(cuid())
+  customerId   String      @map("customer_id")
+  productId    String      @map("product_id")
+  status       OrderStatus @default(NEW)
+  quantity     Int         @default(1)
+  totalPrice   Decimal     @map("total_price") @db.Decimal(10, 2)
+  deliveryDate DateTime?   @map("delivery_date")
+  notes        String?
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  customer     Customer    @relation(fields: [customerId], references: [id])
+  product      Product     @relation(fields: [productId], references: [id])
+  history      OrderHistory[]
+  messages     Message[]
+
+  @@map("orders")
+}
+
+enum OrderStatus {
+  NEW
+  IN_PROGRESS
+  READY
+  DELIVERED
+  CANCELLED
+}
+
+// История изменений заказов
+model OrderHistory {
+  id        String      @id @default(cuid())
+  orderId   String      @map("order_id")
+  status    OrderStatus
+  changedBy String      @map("changed_by") // User ID
+  notes     String?
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  order     Order       @relation(fields: [orderId], references: [id])
+
+  @@map("order_history")
+}
+
+// Сообщения (история переписки)
+model Message {
+  id          String      @id @default(cuid())
+  customerId  String      @map("customer_id")
+  botType     BotType     @map("bot_type")
+  direction   MessageDirection
+  content     String      @db.Text
+  orderId     String?     @map("order_id")
+  isFromBot   Boolean     @default(true) @map("is_from_bot")
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  customer    Customer    @relation(fields: [customerId], references: [id])
+  order       Order?      @relation(fields: [orderId], references: [id])
+
+  @@map("messages")
+}
+
+enum BotType {
+  TELEGRAM
+  WHATSAPP
+  INSTAGRAM
+}
+
+enum MessageDirection {
+  INCOMING
+  OUTGOING
+}
+
+// Платежи (для будущего расширения)
+model Payment {
+  id          String        @id @default(cuid())
+  orderId     String        @map("order_id")
+  amount      Decimal       @db.Decimal(10, 2)
+  status      PaymentStatus @default(PENDING)
+  method      PaymentMethod?
+  externalId  String?       @map("external_id")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  @@map("payments")
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  ONLINE
+}

@@ -1,0 +1,30 @@
+{
+  "name": "crm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CRM система",
+  "scripts": {
+    "dev": "pnpm --parallel --filter './apps/*' dev",
+    "dev:front": "pnpm --filter './apps/front' dev",
+    "dev:server": "pnpm --filter './apps/server' dev",
+    "build": "pnpm --recursive --filter './apps/*' build",
+    "db:migrate": "pnpm --filter './apps/server' db:migrate",
+    "db:studio": "pnpm --filter './apps/server' db:studio",
+    "db:generate": "pnpm --filter './apps/server' db:generate",
+    "docker:up": "docker compose up -d || docker-compose up -d",
+    "docker:down": "docker compose down || docker-compose down",
+    "docker:check": "bash scripts/check-docker.sh"
+  },
+  "keywords": [
+    "crm",
+    "nuxt",
+    "nodejs",
+    "prisma"
+  ],
+  "author": "",
+  "license": "ISC",
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  }
+}
